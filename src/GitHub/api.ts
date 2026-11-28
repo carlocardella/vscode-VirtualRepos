@@ -468,6 +468,35 @@ export async function createGitHubTree(repo: RepoNode, newTree: TTreeRename[], d
     return Promise.reject(undefined);
 }
 
+export async function createGitHubBlob(repo: RepoNode, content: Uint8Array): Promise<string> {
+    const octokit = new rest.Octokit({
+        auth: await credentials.getAccessToken(),
+    });
+
+    const { data } = await octokit.git.createBlob({
+        owner: repo.owner,
+        repo: repo.name,
+        content: Buffer.from(content).toString("base64"),
+        encoding: "base64",
+    });
+
+    return data.sha;
+}
+
+export async function getGitHubBlob(repo: RepoNode, sha: string): Promise<Uint8Array> {
+    const octokit = new rest.Octokit({
+        auth: await credentials.getAccessToken(),
+    });
+
+    const { data } = await octokit.git.getBlob({
+        owner: repo.owner,
+        repo: repo.name,
+        file_sha: sha,
+    });
+
+    return new Uint8Array(Buffer.from(data.content, "base64"));
+}
+
 /**
  * File Mode for a GitHub tree
  * The file mode; one of 100644 for file (blob), 100755 for executable (blob), 040000 for subdirectory (tree), 160000 for submodule (commit), or 120000 for a blob that specifies the path of a symlink

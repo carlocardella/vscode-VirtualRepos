@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { RepoFileSystemProvider } from '../../FileSystem/fileSystem';
 
 suite('Extension Test Suite', () => {
 	const requests: string[] = [];
@@ -53,6 +54,34 @@ suite('Extension Test Suite', () => {
 
 	test('Activation registers the writable repository filesystem', () => {
 		assert.strictEqual(vscode.workspace.fs.isWritableFileSystem('github-repo'), true);
+	});
+
+	test('Repository file URIs preserve reserved path characters', () => {
+		const uri = RepoFileSystemProvider.getFileUri({ owner: { login: 'owner' }, name: 'repo' } as any, 'docs/a#b?.txt');
+		assert.strictEqual(uri.path, '/repo/docs/a#b?.txt');
+		assert.strictEqual(uri.query, '');
+		assert.strictEqual(uri.fragment, '');
+	});
+
+	test('Repository drag ordering is persisted as manual order', async () => {
+		const extension = vscode.extensions.getExtension('carlocardella.vscode-VirtualRepos')!;
+		const bundledExtension: typeof import('../../extension') = require(path.join(extension.extensionPath, extension.packageJSON.main));
+		const { store, extensionContext } = bundledExtension;
+		const originalRepos = store.repos;
+		const originalOrder = extensionContext.globalState.get('virtualRepos');
+		const originalSortType = extensionContext.globalState.get('sortType');
+		store.repos = [{ full_name: 'owner/first' }, { full_name: 'owner/second' }] as any;
+
+		try {
+			await store.reorderRepos(['owner/second'], 'owner/first');
+			assert.deepStrictEqual(store.repos.map((repo: any) => repo.full_name), ['owner/second', 'owner/first']);
+			assert.deepStrictEqual(extensionContext.globalState.get('virtualRepos'), ['owner/second', 'owner/first']);
+			assert.strictEqual(extensionContext.globalState.get('sortType'), 'manual');
+		} finally {
+			store.repos = originalRepos;
+			await extensionContext.globalState.update('virtualRepos', originalOrder);
+			await extensionContext.globalState.update('sortType', originalSortType);
+		}
 	});
 
 	test('Refresh command runs successfully', async () => {
