@@ -30,6 +30,7 @@ import { TGitHubUser } from "./GitHub/types";
 import { EXTENSION_NAME, GlobalStorageKeysForSync } from "./GitHub/constants";
 import { getGitHubAuthenticatedUser } from "./GitHub/api";
 import { SortDirection, SortType, Store } from "./FileSystem/storage";
+import { VirtualReposDragAndDropController } from "./Tree/dragAndDrop";
 
 export let output: LogOutputChannel;
 export const credentials = new Credentials();
@@ -413,7 +414,9 @@ export async function activate(context: ExtensionContext) {
         treeDataProvider: repoProvider,
         showCollapseAll: true,
         canSelectMany: true,
+        dragAndDropController: new VirtualReposDragAndDropController(),
     });
+    context.subscriptions.push(treeView);
 
     // refresh starred repos and followed users every hour
     pullIntervalTimer = setInterval(async () => {

@@ -211,6 +211,9 @@ export type TGitHubUpdateContent = {
 export type TRepo = {
     name: string;
     owner: TUser;
+    permissions?: {
+        push?: boolean;
+    };
     description?: string | null | undefined;
     url: string;
     default_branch: string;

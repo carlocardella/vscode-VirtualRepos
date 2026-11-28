@@ -19,6 +19,7 @@ export enum SortType {
     creationTime = "creationTime",
     updateTime = "updateTime",
     watchers = "watchers",
+    manual = "manual",
 }
 
 /**
@@ -239,9 +240,11 @@ export class Store {
                     return a.watchers_count - b.watchers_count;
                 });
                 break;
+            case SortType.manual:
+                break;
         }
 
-        if (sortDirection === SortDirection.descending) {
+        if (sortType !== SortType.manual && sortDirection === SortDirection.descending) {
             repos.reverse();
         }
 
@@ -253,6 +256,27 @@ export class Store {
 
         this.repos = repos;
         // return repos;
+    }
+
+    async reorderRepos(repoNames: string[], target?: string): Promise<void> {
+        const movingNames = new Set(repoNames);
+        const moving = this.repos.filter((repo) => repo && movingNames.has(repo.full_name));
+        if (moving.length === 0 || (target && movingNames.has(target))) {
+            return;
+        }
+
+        const remaining = this.repos.filter((repo) => repo && !movingNames.has(repo.full_name));
+        const targetIndex = target ? remaining.findIndex((repo) => repo.full_name === target) : remaining.length;
+        if (target && targetIndex === -1) {
+            return;
+        }
+
+        this.repos = [...remaining.slice(0, targetIndex), ...moving, ...remaining.slice(targetIndex)];
+        await extensionContext.globalState.update(
+            GlobalStorageKeysForSync.repoGlobalStorage,
+            this.repos.map((repo) => repo!.full_name)
+        );
+        await extensionContext.globalState.update(GlobalStorageKeysForSync.sortType, SortType.manual);
     }
 
     /**

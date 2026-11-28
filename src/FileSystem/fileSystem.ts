@@ -76,7 +76,8 @@ export class RepoFileSystemProvider implements FileSystemProvider {
     }
 
     static getFileUri(repo: TRepo, filePath: string = "") {
-        return Uri.parse(`${REPO_SCHEME}://${repo.owner.login}/${repo.name}/${filePath}`);
+        const path = `/${repo.name}${filePath ? `/${filePath.replace(/^\/+/, "")}` : ""}`;
+        return Uri.from({ scheme: REPO_SCHEME, authority: repo.owner.login, path });
     }
 
     static getFileInfo(uri: Uri): [string, string, string] | undefined {
